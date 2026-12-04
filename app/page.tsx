@@ -9,8 +9,10 @@ import {
   Circle,
   ExternalLink,
   GitBranch,
+  Link2,
   Menu,
   MoveUpRight,
+  Copy,
   X,
 } from "lucide-react";
 import { achievements, links, openSource, projects, skillGroups, type Project } from "../lib/content";
@@ -111,6 +113,21 @@ function SatelliteVisual() {
 function ProjectDialog({ project, onClose }: { project: Project; onClose: () => void }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const [copied, setCopied] = useState(false);
+  const titleId = `project-dialog-title-${project.slug}`;
+  const descriptionId = `project-dialog-description-${project.slug}`;
+
+  const copyProjectLink = async () => {
+    const url = new URL(window.location.href);
+    url.hash = `project=${project.slug}`;
+    try {
+      await navigator.clipboard.writeText(url.toString());
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  };
 
   useEffect(() => {
     const previousActiveElement = document.activeElement as HTMLElement | null;
@@ -153,13 +170,13 @@ function ProjectDialog({ project, onClose }: { project: Project; onClose: () => 
 
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.currentTarget === event.target && onClose()}>
-      <div className="project-dialog" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="project-dialog-title">
+      <div className="project-dialog" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}>
         <button className="dialog-close" ref={closeButtonRef} type="button" onClick={onClose} aria-label="Close project details">
           <X size={17} strokeWidth={1.8} aria-hidden="true" />
         </button>
         <div className="eyebrow">{project.eyebrow}</div>
-        <h2 className="dialog-title" id="project-dialog-title">{project.name}</h2>
-        <p className="dialog-lede">{project.summary}</p>
+        <h2 className="dialog-title" id={titleId}>{project.name}</h2>
+        <p className="dialog-lede" id={descriptionId}>{project.summary}</p>
         <div className="project-tags">
           {project.tags.map((tag) => <span className="tag" key={tag}>{tag}</span>)}
         </div>
@@ -184,6 +201,12 @@ function ProjectDialog({ project, onClose }: { project: Project; onClose: () => 
         <div className="dialog-footer">
           {project.repo ? <ExternalAnchor href={project.repo}>View repository</ExternalAnchor> : null}
           {project.demo ? <ExternalAnchor href={project.demo}>Open demo</ExternalAnchor> : null}
+          <button className="button button-quiet" type="button" onClick={copyProjectLink} aria-label={copied ? "Project link copied" : "Copy project link"}>
+            {copied ? <Check size={14} strokeWidth={1.8} aria-hidden="true" /> : <Copy size={14} strokeWidth={1.8} aria-hidden="true" />}
+            {copied ? "Copied" : "Copy link"}
+          </button>
+          <span className="sr-only" aria-live="polite">{copied ? "Project link copied to clipboard" : ""}</span>
+          <Link2 size={14} strokeWidth={1.6} aria-hidden="true" className="dialog-link-hint" />
         </div>
       </div>
     </div>
@@ -194,7 +217,30 @@ export default function HomePage() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
 
-  const closeProject = () => setSelectedProject(null);
+  useEffect(() => {
+    const syncProjectFromLocation = () => {
+      const slug = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("project");
+      setSelectedProject(projects.find((project) => project.slug === slug) ?? null);
+    };
+
+    syncProjectFromLocation();
+    window.addEventListener("hashchange", syncProjectFromLocation);
+    window.addEventListener("popstate", syncProjectFromLocation);
+    return () => {
+      window.removeEventListener("hashchange", syncProjectFromLocation);
+      window.removeEventListener("popstate", syncProjectFromLocation);
+    };
+  }, []);
+
+  const openProject = (project: Project) => {
+    setSelectedProject(project);
+    window.history.pushState(null, "", `#project=${project.slug}`);
+  };
+
+  const closeProject = () => {
+    setSelectedProject(null);
+    if (window.location.hash.startsWith("#project=")) window.history.pushState(null, "", "#work");
+  };
 
   return (
     <div className="site-shell">
@@ -261,14 +307,14 @@ export default function HomePage() {
                   <div className="meta-block"><small>Source</small><span>GitHub · nihas14m-star</span></div>
                   <div className="meta-block"><small>Status</small><span>{projects[0].status}</span></div>
                 </div>
-                <button className="button button-primary" type="button" onClick={() => setSelectedProject(projects[0])} style={{ marginTop: "2rem" }}>Explore case study <MoveUpRight size={14} strokeWidth={1.8} aria-hidden="true" /></button>
+                <button className="button button-primary" type="button" onClick={() => openProject(projects[0])} aria-haspopup="dialog" style={{ marginTop: "2rem" }}>Explore case study <MoveUpRight size={14} strokeWidth={1.8} aria-hidden="true" /></button>
               </div>
               <SatelliteVisual />
             </article>
 
             <div className="project-list" aria-label="Other selected projects">
-              {projects.slice(1).map((project) => (
-                <button className="project-row" type="button" key={project.name} onClick={() => setSelectedProject(project)} aria-label={`Explore ${project.name}`}>
+                {projects.slice(1).map((project) => (
+                <button className="project-row" type="button" key={project.name} onClick={() => openProject(project)} aria-label={`Explore ${project.name}`} aria-haspopup="dialog">
                   <span className="project-index">{project.index}</span>
                   <div>
                     <h3 className="project-name">{project.name}</h3>

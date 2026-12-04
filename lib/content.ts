@@ -1,5 +1,6 @@
 export type Project = {
   index: string;
+  slug: string;
   name: string;
   eyebrow: string;
   summary: string;
@@ -17,6 +18,7 @@ export type Project = {
 export const projects: Project[] = [
   {
     index: "01",
+    slug: "satquery-ai",
     name: "SatQuery AI",
     eyebrow: "Public repository · remote-sensing analysis",
     summary:
@@ -35,6 +37,7 @@ export const projects: Project[] = [
   },
   {
     index: "02",
+    slug: "cineverse",
     name: "CINEVERSE",
     eyebrow: "Public repository · full-stack college project",
     summary:
@@ -53,6 +56,7 @@ export const projects: Project[] = [
   },
   {
     index: "03",
+    slug: "divy",
     name: "divy",
     eyebrow: "Public repository · AI orchestration & evaluation",
     summary:
