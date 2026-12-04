@@ -9,7 +9,6 @@ import {
   Circle,
   ExternalLink,
   GitBranch,
-  Link2,
   Menu,
   MoveUpRight,
   Copy,
@@ -206,7 +205,6 @@ function ProjectDialog({ project, onClose }: { project: Project; onClose: () => 
             {copied ? "Copied" : "Copy link"}
           </button>
           <span className="sr-only" aria-live="polite">{copied ? "Project link copied to clipboard" : ""}</span>
-          <Link2 size={14} strokeWidth={1.6} aria-hidden="true" className="dialog-link-hint" />
         </div>
       </div>
     </div>
